@@ -1,0 +1,28 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function sw(id) { return firestore.get(/databases/(default)/documents/softwares/$(id)).data; }
+
+    // Fichier d'installation : lisible seulement si le logiciel est publié ET que c'est bien le fichier référencé.
+    match /softwares/{uid}/{id}/file/{name} {
+      allow read: if sw(id).status == 'published'
+        && sw(id).file_path == 'softwares/' + uid + '/' + id + '/file/' + name;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.size > 0 && request.resource.size <= 500 * 1024 * 1024
+        && name.lower().matches('.*\\.(zip|7z|rar|tar|gz|tgz|xz|bz2|exe|msi|deb|rpm|dmg|pkg|appimage|apk|jar|iso)');
+      allow update, delete: if false;
+    }
+
+    // Logo : images uniquement, 2 Mo max.
+    match /softwares/{uid}/{id}/logo/{name} {
+      allow read: if true;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.size > 0 && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|webp|gif)')
+        && name.lower().matches('.*\\.(png|jpg|jpeg|webp|gif)');
+      allow update, delete: if false;
+    }
+
+    match /{allPaths=**} { allow read, write: if false; }
+  }
+}
