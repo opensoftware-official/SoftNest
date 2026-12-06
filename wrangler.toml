@@ -5,3 +5,6 @@ compatibility_date = "2026-12-06"
 [assets]
 directory = "website"
 binding = "ASSETS"
+
+[vars]
+GITHUB_TOKEN = ""
