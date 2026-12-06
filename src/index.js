@@ -48,6 +48,7 @@ async function authenticate(request, env) {
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) throw new Error("Connexion requise.");
 
+  // Identity Toolkit validates the Firebase ID token's signature, audience and expiry.
   const lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -62,6 +63,7 @@ async function authenticate(request, env) {
   const isPasswordAccount = providers.some((provider) => provider.providerId === "password");
   if (isPasswordAccount && user.emailVerified !== true) throw new Error("Vérifiez votre adresse e-mail avant de publier.");
 
+  // Read the caller's own profile using their ID token; Firestore rules deny other users' profiles.
   const profileUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/databases/(default)/documents/users/${encodeURIComponent(user.localId)}`;
   const profileResponse = await fetch(profileUrl, { headers: { authorization: `Bearer ${match[1]}` } });
   if (profileResponse.ok) {
@@ -82,6 +84,7 @@ function safePath(path, uid) {
 }
 
 async function toBase64(bytes) {
+  // Avoid spreading a large byte array into a single function call.
   let binary = "";
   const chunkSize = 0x8000;
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
@@ -115,6 +118,7 @@ async function upload(request, env) {
         authorization: `Bearer ${env.GITHUB_TOKEN}`,
         accept: "application/vnd.github+json",
         "content-type": "application/json",
+        "user-agent": "SoftNest-Cloudflare-Worker",
         "x-github-api-version": "2022-11-28",
       },
       body: JSON.stringify({
@@ -158,6 +162,7 @@ async function serveFile(url, env) {
     headers: {
       authorization: `Bearer ${env.GITHUB_TOKEN}`,
       accept: "application/vnd.github.raw+json",
+      "user-agent": "SoftNest-Cloudflare-Worker",
       "x-github-api-version": "2022-11-28",
     },
   });
