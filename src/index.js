@@ -2,6 +2,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/favicon.ico" && request.method === "GET") {
+      return serveFavicon(request);
+    }
     if (url.pathname === "/api/upload" && request.method === "POST") {
       return upload(request, env);
     }
@@ -14,6 +17,19 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
+
+async function serveFavicon(request) {
+  const upstream = await fetch("https://raw.githubusercontent.com/opensoftware-official/SoftNest/main/favicon.ico", {
+    headers: { "user-agent": "SoftNest-Cloudflare-Worker" },
+    cf: { cacheEverything: true, cacheTtl: 3600 },
+  });
+  if (!upstream.ok) return new Response("Favicon not found", { status: 404 });
+  const headers = new Headers(upstream.headers);
+  headers.set("content-type", "image/x-icon");
+  headers.set("cache-control", "public, max-age=3600");
+  headers.set("x-content-type-options", "nosniff");
+  return new Response(request.method === "HEAD" ? null : upstream.body, { status: 200, headers });
+}
 
 const MAX_FILE_BYTES = 90 * 1024 * 1024;
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
@@ -32,7 +48,6 @@ async function authenticate(request, env) {
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) throw new Error("Connexion requise.");
 
-  // Identity Toolkit validates the Firebase ID token's signature, audience and expiry.
   const lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -47,7 +62,6 @@ async function authenticate(request, env) {
   const isPasswordAccount = providers.some((provider) => provider.providerId === "password");
   if (isPasswordAccount && user.emailVerified !== true) throw new Error("Vérifiez votre adresse e-mail avant de publier.");
 
-  // Read the caller's own profile using their ID token; Firestore rules deny other users' profiles.
   const profileUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/databases/(default)/documents/users/${encodeURIComponent(user.localId)}`;
   const profileResponse = await fetch(profileUrl, { headers: { authorization: `Bearer ${match[1]}` } });
   if (profileResponse.ok) {
@@ -68,7 +82,6 @@ function safePath(path, uid) {
 }
 
 async function toBase64(bytes) {
-  // Avoid spreading a large byte array into a single function call.
   let binary = "";
   const chunkSize = 0x8000;
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
