@@ -2,26 +2,26 @@
 
 Plateforme de publication, de découverte et de téléchargement de logiciels open source.
 
-- `website/` : SoftNest Web, site statique (HTML/CSS/JS) hébergeable sur GitHub Pages.
-- `admin/` : SoftNest Admin, logiciel de bureau Python (PySide6 + Firebase Admin SDK). Seul moyen d'administrer : il n'existe aucune page /admin.
-- `backend/` : logique serveur côté administrateur (`set_admin.py`). La logique de téléchargement est dans `website/js/download.js`.
+- `website/` : site statique servi par Cloudflare Workers Assets.
+- `src/index.js` : Worker Cloudflare pour les uploads authentifiés et le relais des fichiers privés GitHub.
+- `admin/` : aucune source SoftNest Admin n’est présente dans ce dépôt. Les changements de badges peuvent être faits avec `backend/set_badges.py`.
+- `backend/` : outils Firebase Admin SDK.
 - `firebase/` : règles Firestore et configuration du CLI.
-- `documentation/` : guides d'installation, de configuration Firebase, de déploiement et du premier administrateur.
+- `documentation/` : guides de configuration et déploiement.
 
-## Fonctionnement en bref
+## Fonctionnement
 
-1. Un utilisateur se connecte (Google ou GitHub), soumet un logiciel : le fichier et le logo sont envoyés dans un dépôt GitHub dédié (via une clé/token stockée dans Firestore), et la fiche est créée dans Firestore avec le statut `pending`.
-2. L'administrateur ouvre SoftNest Admin, inspecte le fichier (empreinte SHA-256, taille, extension, archive), puis accepte ou refuse avec un motif.
-3. Une fois `published`, le logiciel est visible. Le lien `https://votre-domaine/download/ID` ouvre une page SoftNest qui vérifie le statut, récupère le fichier, contrôle son empreinte, incrémente le compteur et enregistre le fichier sous son nom d'origine. L'utilisateur ne quitte jamais votre domaine et n'est jamais renvoyé vers GitHub/GitLab.
+1. L’utilisateur authentifié soumet une fiche et deux fichiers. Le navigateur envoie les fichiers au Worker avec un Firebase ID token; le Worker vérifie le token et l’état suspendu, puis utilise le secret `GITHUB_TOKEN` pour téléverser uniquement dans `opensoftware-official/softnestdata`.
+2. Le PAT n’est jamais envoyé au navigateur et n’est plus stocké/lu dans Firestore. Les règles interdisent désormais l’accès client à `settings/github`.
+3. Les fichiers restent dans le dépôt GitHub privé. Le Worker les sert par `/api/file/...`; la page de téléchargement vérifie toujours l’empreinte SHA-256.
+4. Les badges `verified` et `security_verified` s’affichent pour les fiches publiées. Ils sont attribués avec Firebase Admin SDK; les règles Firestore n’autorisent pas les utilisateurs à les modifier.
 
-## Limites à connaître (GitHub Pages = hébergement statique)
+## Déploiement et secrets
 
-- Il n'y a pas de serveur SoftNest qui relaie le fichier : le navigateur le récupère depuis le dépôt GitHub de stockage (`raw.githubusercontent.com`) puis l'enregistre. Les règles Firestore empêchent d'afficher un logiciel en attente, refusé ou dépublié.
-- Le compteur de téléchargements est incrémenté par le navigateur (les règles n'autorisent que +1 sur un logiciel publié) : un utilisateur techniquement habile peut le gonfler. Pour un compteur infaillible il faudrait une Cloud Function (forfait Blaze) ou un petit serveur.
-- Aucun forfait Blaze requis : tout fonctionne sur le forfait gratuit Spark de Firebase (Authentication + Firestore) + un dépôt GitHub public pour stocker les fichiers (plafond 100 Mo par fichier via l'API GitHub Contents).
-- Sécurité du token GitHub : comme le site est statique (sans serveur relais), la clé GitHub stockée dans `settings/github` sur Firestore est lue par le navigateur des utilisateurs connectés au moment de l'envoi d'un logiciel. Utilisez impérativement un **Fine-grained Personal Access Token** limité uniquement au dépôt de stockage avec la seule permission `Contents: Read and write`.
-- Protection contre les fichiers malveillants : extensions et tailles limitées (règles + site), empreinte SHA-256 vérifiée à l'envoi, par l'admin et avant chaque téléchargement, inspection manuelle obligatoire. Aucun antivirus n'est intégré : analysez les fichiers avant de les accepter.
-- Le site charge tous les logiciels publiés pour filtrer côté navigateur (adapté à quelques centaines de fiches ; au-delà, ajouter de la pagination ou un moteur de recherche).
-- Testé ici : syntaxe de tout le code, interface Admin en hors ligne avec un faux backend. Non testé : connexion à un vrai projet Firebase, OAuth Google/GitHub, PyInstaller. Suivez les guides et signalez-moi toute erreur rencontrée.
+Configurez `GITHUB_TOKEN` en **Secret** dans les variables Production du Worker Cloudflare. `wrangler.toml` contient seulement les noms publics du dépôt et de Firebase. Après chaque mise à jour des règles, déployez-les avec `firebase deploy --only firestore:rules`. Le déploiement du dépôt `main` déclenche le build Cloudflare.
 
-Licence et contenus : à vous de les définir.
+**Important :** le PAT précédemment exposé doit être révoqué. Si un nouveau PAT a également été utilisé dans le navigateur ou enregistré dans Firestore, révoquez-le et créez-en un autre. Supprimez manuellement l’ancien document `settings/github` de Firestore.
+
+## Vérifications
+
+La connexion à un vrai projet Firebase, les règles déployées, le secret Cloudflare, les droits du PAT et le déploiement en production nécessitent une vérification dans les consoles correspondantes. Ne partagez jamais les secrets ou les clés Firebase Admin.

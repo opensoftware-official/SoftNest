@@ -5,7 +5,7 @@ import { getDoc, getFirestore, doc } from "https://www.gstatic.com/firebasejs/10
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const labels = [
-  { key: "verified", label: "✓ Vérifié", title: "Fiche examinée par l’équipe SoftNest." },
+  { key: "verified", label: "✓ Fiche examinée", title: "Fiche examinée par l’équipe SoftNest." },
   { key: "security_verified", label: "◆ Sécurité examinée", title: "Un examen de sécurité a été effectué. Cela ne garantit pas l’absence de vulnérabilités." },
 ];
 
@@ -35,8 +35,7 @@ async function decorateCard(anchor) {
     const container = document.createElement("div");
     container.className = "softnest-badges";
     container.innerHTML = badges;
-    const tags = anchor.querySelector(".tags");
-    if (tags) tags.insertAdjacentElement("afterend", container);
+    anchor.querySelector(".tags")?.insertAdjacentElement("afterend", container);
   } catch (error) {
     console.warn("Impossible de charger les badges du logiciel.", error);
   }
@@ -49,7 +48,7 @@ async function decorateDetail() {
   card.dataset.badgesLoaded = "true";
   try {
     const snapshot = await getDoc(doc(db, "softwares", decodeURIComponent(match[1])));
-    if (!snapshot.exists() || location.hash !== `#/software/${match[1]}`) return;
+    if (!snapshot.exists() || snapshot.data().status !== "published" || location.hash !== `#/software/${match[1]}`) return;
     const badges = renderBadges(snapshot.data());
     if (!badges) return;
     const container = document.createElement("div");

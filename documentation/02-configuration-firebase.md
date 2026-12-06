@@ -1,20 +1,24 @@
 # Configuration Firebase et stockage GitHub
 
-1. Console Firebase > créer un projet (le forfait gratuit **Spark** suffit, ne passez pas à Blaze).
-2. Authentication > Méthode de connexion : activer Google, Adresse e-mail/Mot de passe (avec lien envoyé par e-mail si souhaité), et éventuellement GitHub.
-   - GitHub (optionnel) : créez une OAuth App sur github.com/settings/developers, "Authorization callback URL" = `https://VOTRE-PROJET.firebaseapp.com/__/auth/handler`, puis collez Client ID / Secret dans Firebase.
-   - Authentication > Paramètres > Domaines autorisés : ajoutez `softnest.fr`, `www.softnest.fr`, `VOTRE-COMPTE.github.io` (et `localhost` pour les tests).
-3. Firestore Database : créer en mode production (n'activez pas Firebase Storage).
-4. Projet > Paramètres > Vos applications > Web : copiez la configuration dans `website/js/firebase-config.js`.
+1. Console Firebase > créer un projet (le forfait gratuit **Spark** suffit pour Auth + Firestore).
+2. Authentication > activer Google, Adresse e-mail/Mot de passe et, si souhaité, la connexion par lien.
+3. Firestore Database : créer en mode production.
+4. Projet > Paramètres > Vos applications > Web : configurez `website/js/firebase-config.js`.
 5. Déployer les règles Firestore :
    ```
    cd firebase
-   firebase use --add          (choisir le projet)
+   firebase use --add
    firebase deploy --only firestore:rules
    ```
-6. Créer le dépôt GitHub de stockage des logiciels :
-   - Créez un dépôt GitHub **public** dédié uniquement aux fichiers (ex. `softnest-files`), initialisé avec un `README.md` (pour avoir la branche `main`).
-   - Sur GitHub > Settings > Developer settings > Personal access tokens > **Fine-grained tokens** : créez un token restreint **uniquement** à ce dépôt (`Only select repositories`), avec comme seule permission **Repository permissions > Contents : Read and write**.
-7. Console Firebase > Paramètres > Comptes de service > "Générer une nouvelle clé privée". Gardez ce fichier hors du dépôt Git et hors du site : il ne sert qu'à SoftNest Admin et à `backend/set_admin.py`.
-8. Dans **SoftNest Admin > Paramètres**, renseignez le propriétaire GitHub, le nom du dépôt, la branche (`main`) et le token GitHub, puis cliquez sur **Enregistrer les paramètres** (la clé est stockée dans Firestore `settings/github`).
-9. Limites : le plafond absolu est de 100 Mo par fichier (limite de l'API GitHub Contents et de `firestore.rules`) et 2 Mo pour les logos ; SoftNest Admin > Paramètres règle les limites plus fines appliquées par le site.
+6. Créez un dépôt GitHub dédié `opensoftware-official/softnestdata`. Il peut rester privé : les uploads et téléchargements passent par le Worker. Créez un Fine-grained PAT limité uniquement à ce dépôt, avec **Contents: Read and write**. Aucun autre dépôt ou permission n’est nécessaire.
+7. Dans Cloudflare Workers & Pages > `softnest` > Settings > Variables and Secrets > **Production**, créez `GITHUB_TOKEN` de type **Secret** et collez le PAT dans sa valeur. Ne mettez jamais ce token dans `wrangler.toml`, Firestore, le site web, un commit, une capture ou un chat. Le code Worker ne l’envoie jamais au navigateur.
+8. Les variables publiques non secrètes `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH`, `FIREBASE_PROJECT_ID` et `FIREBASE_API_KEY` sont configurées dans `wrangler.toml`. Le Firebase Web API key est une clé publique de configuration, pas une clé de compte de service.
+9. Redéployez le Worker après avoir défini le secret. Les uploads créent des fichiers dans `softnestdata/softwares/{uid}/{id}/...`; le Worker les sert ensuite via `/api/file/...`, sans rendre le dépôt privé public.
+10. Supprimez l’ancien document Firestore `settings/github` (il peut contenir le PAT révoqué). Les règles mises à jour refusent désormais toute lecture/écriture navigateur de ce document. Le Worker ne lit plus ce document.
+11. Pour gérer les badges sans l’interface d’administration absente du dépôt, utilisez le script Admin SDK `backend/set_badges.py`. Exemple :
+    ```
+    pip install firebase-admin
+    python backend/set_badges.py service-account.json ID_DU_LOGICIEL --verified --security-verified
+    ```
+    La clé de service doit rester sur le poste admin et hors dépôt. « Sécurité examinée » signifie qu’un examen a été réalisé, pas qu’un logiciel est garanti sans vulnérabilité.
+12. Limites actuelles : 90 Mo par installateur (limite prudente du Worker) et 2 Mo par logo. Authentification et statut suspendu vérifiés côté Worker avant upload.

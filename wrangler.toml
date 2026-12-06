@@ -5,3 +5,10 @@ compatibility_date = "2026-12-06"
 [assets]
 directory = "website"
 binding = "ASSETS"
+
+[vars]
+GITHUB_OWNER = "opensoftware-official"
+GITHUB_REPO = "softnestdata"
+GITHUB_BRANCH = "main"
+FIREBASE_PROJECT_ID = "softnest-72028"
+FIREBASE_API_KEY = "AIzaSyCFty3cM79jI1uebrI1FXbpqfg4RUp2BQ0"
