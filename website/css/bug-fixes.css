@@ -1,0 +1,40 @@
+/* Fix native/browser dark form controls: keep the interface readable and consistent. */
+:root{color-scheme:light}
+body,body *{color-scheme:light}
+input:not([type="checkbox"]):not([type="radio"]),select,textarea{background-color:#fff!important;color:#111827!important;border-color:#cbd5e1}
+input::placeholder,textarea::placeholder{color:#6b7280!important;opacity:1}
+input[type="file"]{display:block;width:100%;min-height:44px;padding:8px 10px!important;background:#fff!important;color:#111827!important;border:1px solid #cbd5e1!important;border-radius:8px}
+input[type="file"]::file-selector-button{margin-right:10px;padding:7px 12px;border:1px solid #cbd5e1;border-radius:6px;background:#f3f4f6;color:#111827;cursor:pointer}
+.form{width:100%;max-width:760px;margin:0 auto 30px;padding:22px;border-radius:14px;gap:16px}
+.form label{color:#1f2937;line-height:1.45}
+.form input:not([type="checkbox"]),.form select,.form textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+.form textarea{min-height:130px;resize:vertical}
+.form input:focus,.form select:focus,.form textarea:focus{outline:3px solid #dbeafe;border-color:#2563eb}
+.form fieldset{margin:0;padding:12px 14px;border:1px solid #d1d5db;border-radius:10px}
+.form fieldset legend{padding:0 6px;color:#374151;font-weight:650}
+.form .chk{margin:4px 14px 4px 0!important;color:#374151}
+.form input[type="checkbox"]{accent-color:#4f46e5}
+.form .row{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.form .btn{align-self:flex-start;min-height:44px;padding:10px 20px;border-radius:9px}
+#app>h1{max-width:760px;margin:8px auto 18px;font-size:30px;letter-spacing:-.4px}
+/* One clear sign-in action in the header; providers live together on the sign-in page. */
+.top #nav .lbl,.top #nav #ig,.top #nav #ih,.top #nav a[href="#/login"]:not(.auth-nav-cta){display:none!important}
+body.ui-auth-page #nav{display:flex!important}
+body.ui-auth-page #q{display:none!important}
+body.ui-auth-page .top{justify-content:space-between}
+body.ui-auth-page #nav .auth-nav-cta{display:inline-flex!important;align-items:center;justify-content:center}
+/* Make the existing sign-in panel feel like one focused, balanced screen. */
+.auth-shell{max-width:900px;min-height:520px;margin:28px auto;border-radius:20px}
+.auth-intro{padding:38px 34px}
+.auth-panel{padding:36px clamp(24px,4vw,48px)}
+.auth-form input{min-height:46px}
+.provider-button{min-height:46px;border-radius:9px}
+.auth-submit{min-height:46px}
+.verify-shell{background:#fff}
+@media(max-width:760px){
+ .form{padding:16px;gap:13px}
+ .form .row{grid-template-columns:1fr}
+ #app>h1{font-size:25px}
+ .auth-shell{margin:12px auto;min-height:0}
+}
+@media(prefers-reduced-motion:reduce){.provider-button{transition:none}}
