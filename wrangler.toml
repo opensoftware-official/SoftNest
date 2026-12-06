@@ -1,0 +1,7 @@
+name = "softnest"
+main = "src/index.js"
+compatibility_date = "2026-12-06"
+
+[assets]
+directory = "website"
+binding = "ASSETS"
