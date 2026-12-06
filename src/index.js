@@ -128,8 +128,10 @@ async function upload(request, env) {
       }),
     });
     if (!githubResponse.ok) {
-      const details = await githubResponse.json().catch(() => ({}));
-      console.error("GitHub upload failed", githubResponse.status, details.message || "");
+      const responseBody = await githubResponse.text().catch(() => "");
+      // GitHub's error response contains the actionable reason (for example policy, permission, or branch rules).
+      // Do not log request headers or secrets.
+      console.error("GitHub upload failed", githubResponse.status, responseBody.slice(0, 1000));
       return json({ error: githubResponse.status === 401 || githubResponse.status === 403
         ? "Le token GitHub est invalide ou n’a pas les droits Contents: write sur le dépôt de stockage."
         : "Échec de l’envoi vers le dépôt de stockage." }, 502);
